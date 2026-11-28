@@ -1,13 +1,12 @@
 import { Router } from "express";
 import {
-  createBook,
-  deleteBook,
-  getBook,
   getBooks,
+  getBook,
+  createBook,
   updateBook,
+  deleteBook,
 } from "../controllers/book.controller.js";
 
-// Paths are relative to where the router is mounted (e.g. /api/books).
 const router = Router();
 
 router.get("/", getBooks);

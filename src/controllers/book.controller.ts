@@ -1,51 +1,69 @@
 import type { NextFunction, Request, Response } from "express";
-import type { Book } from "../types/book.js";
+import type { Book } from "../generated/prisma/client.js";
 import { createBookSchema, updateBookSchema } from "../schemas/book.schema.js";
 import * as bookService from "../services/book.service.js";
 
-// Route params for /books/:id
-type BookIdParams = { id: string };
+type BookIdParams = {
+  id: string;
+};
 
-// Error flow:
-// - Invalid bodies: safeParse never throws, so the ZodError is passed on with next(error).
-// - Missing books: the service throws BookNotFoundError. Express 5 catches errors thrown
-//   by handlers (sync or async) and forwards them to the error-handling middleware.
+export async function getBooks(
+  _req: Request,
+  res: Response<Book[]>,
+): Promise<void> {
+  const books = await bookService.getAllBooks();
 
-// GET /books
-export function getBooks(_req: Request, res: Response<Book[]>): void {
-  res.status(200).json(bookService.getAllBooks());
+  res.status(200).json(books);
 }
 
-// GET /books/:id
-export function getBook(req: Request<BookIdParams>, res: Response<Book>): void {
-  res.status(200).json(bookService.getBookById(req.params.id));
+export async function getBook(
+  req: Request<BookIdParams>,
+  res: Response<Book>,
+): Promise<void> {
+  const book = await bookService.getBookById(req.params.id);
+
+  res.status(200).json(book);
 }
 
-// POST /books
-export function createBook(req: Request, res: Response<Book>, next: NextFunction): void {
+export async function createBook(
+  req: Request,
+  res: Response<Book>,
+  next: NextFunction,
+): Promise<void> {
   const result = createBookSchema.safeParse(req.body);
+
   if (!result.success) {
     next(result.error);
     return;
   }
-  res.status(201).json(bookService.createBook(result.data));
+
+  const book = await bookService.createBook(result.data);
+
+  res.status(201).json(book);
 }
 
-// PATCH /books/:id
-export function updateBook(
+export async function updateBook(
   req: Request<BookIdParams>,
   res: Response<Book>,
   next: NextFunction,
-): void {
+): Promise<void> {
   const result = updateBookSchema.safeParse(req.body);
+
   if (!result.success) {
     next(result.error);
     return;
   }
-  res.status(200).json(bookService.updateBook(req.params.id, result.data));
+
+  const book = await bookService.updateBook(req.params.id, result.data);
+
+  res.status(200).json(book);
 }
 
-// DELETE /books/:id (responds with the deleted book)
-export function deleteBook(req: Request<BookIdParams>, res: Response<Book>): void {
-  res.status(200).json(bookService.deleteBook(req.params.id));
+export async function deleteBook(
+  req: Request<BookIdParams>,
+  res: Response<Book>,
+): Promise<void> {
+  const book = await bookService.deleteBook(req.params.id);
+
+  res.status(200).json(book);
 }

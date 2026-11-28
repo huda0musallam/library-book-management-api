@@ -1,326 +1,140 @@
 # Library Book Management API
 
-A REST API for managing a library's book collection. It supports creating, listing, viewing, updating and deleting books. It is built with Express 5 and TypeScript, validates requests with Zod, and is split into separate routes, controllers and services with centralized error handling.
+A RESTful API for managing library books, built with **Node.js, Express 5, TypeScript, Prisma ORM, and PostgreSQL**.
 
-> **Note:** Books are stored **in memory only**. There is no database, so all data is lost when the server stops or restarts. See [Data storage](#data-storage).
+This project provides CRUD operations for managing books, with request validation using Zod and persistent data storage using PostgreSQL.
 
-## Technologies
+## Features
 
-| Technology | Purpose |
-|---|---|
-| **Node.js** | JavaScript runtime (developed and tested with Node.js 24) |
-| **Express 5** | HTTP server and routing |
-| **TypeScript** | Static typing, with `strict` mode enabled |
-| **Zod** | Runtime validation of request bodies |
-| **tsx** | Runs TypeScript directly during development |
+- Create new books.
+- Retrieve all books.
+- Retrieve a book by its ID.
+- Update existing book information.
+- Delete books.
+- Validate request bodies using Zod.
+- Handle errors with centralized error-handling middleware.
+- Store data persistently in PostgreSQL using Prisma ORM.
 
-The project uses ES modules (`"type": "module"`) and the TypeScript `NodeNext` module settings.
+## Technologies Used
 
-## Project structure
+- **Node.js** – JavaScript runtime.
+- **Express 5** – Backend web framework.
+- **TypeScript** – Static typing.
+- **PostgreSQL** – Relational database.
+- **Prisma ORM 7** – Database access and migrations.
+- **Zod** – Request validation.
+- **Postman** – API testing.
 
-```
+## Project Structure
+
+```text
 library-book-management-api/
+│
+├── prisma/
+│   ├── migrations/
+│   └── schema.prisma
+│
 ├── src/
-│   ├── server.ts                    # Entry point: reads PORT and starts the server
-│   ├── app.ts                       # Express app: middleware, routes, 404 and error handlers
-│   ├── types/
-│   │   └── book.ts                  # Book interface
-│   ├── schemas/
-│   │   └── book.schema.ts           # Zod schemas for create and update requests
-│   ├── routes/
-│   │   └── book.routes.ts           # Maps HTTP methods and paths to controllers
 │   ├── controllers/
-│   │   └── book.controller.ts       # Handles HTTP: validates input, calls the service, sends responses
+│   │   └── book.controller.ts
+│   │
+│   ├── generated/
+│   │   └── prisma/
+│   │
+│   ├── lib/
+│   │   └── prisma.ts
+│   │
+│   ├── middleware/
+│   │   └── error-handler.ts
+│   │
+│   ├── routes/
+│   │   └── book.routes.ts
+│   │
+│   ├── schemas/
+│   │   └── book.schema.ts
+│   │
 │   ├── services/
-│   │   └── book.service.ts          # Business logic and in-memory storage; BookNotFoundError
-│   └── middleware/
-│       └── error-handler.ts         # Centralized error handler (400 / 404 / 500)
-├── dist/                            # Compiled JavaScript (created by `npm run build`)
+│   │   └── book.service.ts
+│   │
+│   ├── types/
+│   │   └── book.ts
+│   │
+│   ├── app.ts
+│   └── server.ts
+│
+├── docs/
+│   └── ai-usage.md
+│
+├── .env.example
+├── .gitignore
 ├── package.json
+├── prisma7.config.ts
 └── tsconfig.json
 ```
 
-### How a request flows
+## Book Model
 
-```
-Request → express.json() → router → controller → service
-                                        │            │
-                                        │            └─ throws BookNotFoundError ─┐
-                                        └─ Zod validation fails → next(error) ────┤
-                                                                                   ▼
-Response ← controller sends JSON                                        error handler
-```
+Each book contains the following fields:
 
-- **Routes** only connect paths to controller functions.
-- **Controllers** validate request bodies with Zod and translate between HTTP and the service. They contain no business logic.
-- **Services** contain all data operations and know nothing about Express (`req`/`res`).
-- **The error handler** turns every error into a consistent JSON response.
+| Field     | Type          | Description            |
+| --------- | ------------- | ---------------------- |
+| id        | String (UUID) | Unique book identifier |
+| title     | String        | Book title             |
+| author    | String        | Book author            |
+| genre     | String        | Book category          |
+| available | Boolean       | Availability status    |
 
-`app.ts` builds the app without starting it, and `server.ts` starts it. Keeping them separate lets the app be imported, for example by tests, without opening a network port.
-
-## Book model
-
-```ts
-interface Book {
-  id: string;
-  title: string;
-  author: string;
-  genre: string;
-  available: boolean;
-}
-```
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | `string` | Unique ID (UUID) generated by the server with `crypto.randomUUID()`. Clients cannot set it. |
-| `title` | `string` | Book title |
-| `author` | `string` | Book author |
-| `genre` | `string` | Book genre |
-| `available` | `boolean` | `true` if the book can be borrowed, `false` if it is checked out |
-
-## API endpoints
-
-Base URL: `http://localhost:3000/api/books`
-
-| Method | Path | Description | Success status |
-|---|---|---|---|
-| `GET` | `/api/books` | List all books | `200 OK` |
-| `GET` | `/api/books/:id` | Get one book by ID | `200 OK` |
-| `POST` | `/api/books` | Create a book | `201 Created` |
-| `PATCH` | `/api/books/:id` | Update some fields of a book | `200 OK` |
-| `DELETE` | `/api/books/:id` | Delete a book; the response contains the deleted book | `200 OK` |
-
-Send request bodies as JSON with the header `Content-Type: application/json`.
-
-### Create a book: `POST /api/books`
-
-Request:
-
-```json
-{
-  "title": "Dune",
-  "author": "Frank Herbert",
-  "genre": "Science Fiction"
-}
-```
-
-`available` is optional and defaults to `true`. To create a book that is already checked out:
-
-```json
-{
-  "title": "Emma",
-  "author": "Jane Austen",
-  "genre": "Classic",
-  "available": false
-}
-```
-
-Response `201 Created`:
-
-```json
-{
-  "id": "0140f65b-235f-4a26-85e2-2c0c2e5b6fdd",
-  "title": "Dune",
-  "author": "Frank Herbert",
-  "genre": "Science Fiction",
-  "available": true
-}
-```
-
-### Update a book: `PATCH /api/books/:id`
-
-Send only the fields you want to change. Fields you leave out keep their current values.
-
-Mark a book as checked out:
-
-```json
-{
-  "available": false
-}
-```
-
-Change several fields:
-
-```json
-{
-  "title": "Dune (Deluxe Edition)",
-  "genre": "Sci-Fi"
-}
-```
-
-The response is `200 OK` with the full updated book.
-
-### Delete a book: `DELETE /api/books/:id`
-
-The response is `200 OK` with the book that was removed, so the client can confirm what was deleted.
-
-## Validation rules
-
-Request bodies for `POST` and `PATCH` are validated with Zod in [src/schemas/book.schema.ts](src/schemas/book.schema.ts). Controllers pass only the validated and cleaned data (`result.data`) to the service, never the raw `req.body`.
-
-### Create (`POST`)
-
-| Field | Rule |
-|---|---|
-| `title` | Required string. Leading and trailing whitespace is trimmed, and it must not be empty after trimming. |
-| `author` | Required string. Trimmed, must not be empty. |
-| `genre` | Required string. Trimmed, must not be empty. |
-| `available` | Optional boolean. Defaults to `true`. |
-
-### Update (`PATCH`)
-
-| Rule | Detail |
-|---|---|
-| All fields optional | `title`, `author`, `genre` and `available` may each be left out. |
-| Same rules when present | Any field that is sent must pass the same checks as on create. For example, `"title": "   "` is rejected. |
-| No default | Leaving out `available` does **not** reset it to `true`. |
-| Not empty | An empty body `{}` is rejected. At least one field is required. |
-
-### Both
-
-- **No `id` in the body.** The server generates IDs. Sending `id` is rejected.
-- **No unknown fields.** Both schemas use `z.strictObject`, so a misspelled or extra field (e.g. `"year": 1965`) is rejected instead of silently ignored.
-- **Valid JSON required.** A body that is not valid JSON is rejected with `400`.
-
-## Error handling
-
-All errors are handled by one middleware, [src/middleware/error-handler.ts](src/middleware/error-handler.ts). Every error response has the same shape:
-
-```json
-{ "error": { "message": "..." } }
-```
-
-| Status | When | Example response |
-|---|---|---|
-| `400 Bad Request` | Request body fails Zod validation | See below |
-| `400 Bad Request` | Request body is not valid JSON | `{ "error": { "message": "Request body must be valid JSON" } }` |
-| `404 Not Found` | No book has the given ID | `{ "error": { "message": "Book with id \"abc\" was not found" } }` |
-| `404 Not Found` | The route or method doesn't exist (e.g. `GET /api/unknown`, `PUT /api/books/:id`) | `{ "error": { "message": "Route GET /api/unknown not found" } }` |
-| `500 Internal Server Error` | Any unexpected error | `{ "error": { "message": "Internal server error" } }` |
-
-Validation errors include a `details` array listing every problem at once:
-
-```json
-{
-  "error": {
-    "message": "Validation failed",
-    "details": [
-      { "path": "title", "message": "title is required and cannot be empty" },
-      { "path": "author", "message": "author must be a string" }
-    ]
-  }
-}
-```
-
-**How errors reach the handler:**
-
-- **Validation errors:** controllers use `safeParse`, which never throws. On failure they call `next(result.error)`.
-- **Missing books:** the service throws a custom `BookNotFoundError`. Express 5 automatically forwards errors thrown in route handlers, including rejected promises from `async` handlers, to the error-handling middleware.
-- **Unexpected errors:** these are logged on the server with `console.error`. The client receives only a generic message, never stack traces or internal details.
-
-### Middleware order
-
-Middleware is registered in [src/app.ts](src/app.ts) in this order:
-
-1. `express.json()`: parses JSON bodies into `req.body`.
-2. `/api/books` router.
-3. 404 handler for unmatched routes.
-4. Centralized error handler (always last).
+The `available` field defaults to `true`.
 
 ## Installation
 
-**Prerequisites:** Node.js (developed with Node.js 24) and npm.
+### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/huda0musallam/library-book-management-api.git
+```
+
+### 2. Navigate to the project directory
+
+```bash
 cd library-book-management-api
+```
+
+### 3. Install dependencies
+
+```bash
 npm install
 ```
 
-## Running the project
+## Environment Variables
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Runs `src/server.ts` directly with `tsx`. Fast, but does **not** type-check. |
-| `npm run typecheck` | Runs the TypeScript compiler without writing files (`tsc --noEmit`). |
-| `npm run build` | Compiles `src/` into JavaScript in `dist/` (`tsc`). |
-| `npm start` | Runs the compiled server (`node dist/server.js`). Run `npm run build` first. |
+Create a `.env` file in the project root directory.
 
-Development:
+Add your PostgreSQL connection string:
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/library_management_db?schema=public"
+PORT=3000
+```
+
+Replace `USER` and `PASSWORD` with your PostgreSQL credentials.
+
+Make sure the `library_management_db` database exists before running migrations.
+
+**Important:** Never commit your actual `.env` file or database credentials to GitHub.
+
+## Database Setup
+
+### 1. Generate Prisma Client
 
 ```bash
-npm run dev
+npm run db:generate
 ```
 
-Production-style run:
+### 2. Run database migrations
 
 ```bash
-npm run typecheck
-npm run build
-npm start
+npm run db:migrate -- --name init
 ```
 
-When the server starts, it logs:
-
-```
-Server running at http://localhost:3000
-```
-
-### Port
-
-The server listens on the `PORT` environment variable, or **3000** if it is not set or not a valid number. If the port is already in use, the server logs an error and exits with code `1`.
-
-```bash
-# macOS / Linux / Git Bash
-PORT=4000 npm start
-
-# Windows PowerShell
-$env:PORT=4000; npm start
-```
-
-### Quick test with curl
-
-These commands use bash syntax (macOS, Linux or Git Bash).
-
-```bash
-# Create
-curl -X POST http://localhost:3000/api/books \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Dune","author":"Frank Herbert","genre":"Science Fiction"}'
-
-# List
-curl http://localhost:3000/api/books
-
-# Update (replace <id> with an ID from the create response)
-curl -X PATCH http://localhost:3000/api/books/<id> \
-  -H "Content-Type: application/json" \
-  -d '{"available":false}'
-
-# Delete
-curl -X DELETE http://localhost:3000/api/books/<id>
-```
-
-## Data storage
-
-Books are kept in a plain array inside [src/services/book.service.ts](src/services/book.service.ts):
-
-- There is **no database** and no file storage.
-- The collection starts **empty** every time the server starts.
-- All books are **lost** when the server stops, restarts or crashes.
-
-The service returns copies of stored books, so code outside the service can't change the stored data by accident.
-
-This project does not include authentication, user accounts, pagination, search or a frontend.
-
-## AI usage
-
-This project was built with the help of an AI coding assistant, Claude (Anthropic), used through Claude Code in VS Code.
-
-**How AI assisted:**
-
-- **Implementation:** The developer set the requirements for each step: project configuration, the Book interface, Zod schemas, service, controllers, routes, error handler, app and server. The AI generated the code for each step to those requirements.
-- **Explanations:** For each step, the AI explained the code and the reasoning behind it: TypeScript and module settings, the difference between create and update validation, how requests move between controller and service, why middleware order matters, and why `app.ts` and `server.ts` are separate.
-- **Review:** The AI reviewed the finished project against the assignment requirements. It ran `npm run typecheck` and `npm run build`, and ran scripted HTTP tests against the running server. It reported one problem: malformed JSON returned `500` instead of `400`. That was fixed.
-- **Debugging:** The AI type-checked and tested each step as it was written. For example, it caught that a simple `.partial()` of the create schema could carry over `available`'s default of `true` and reset it during updates. The update schema was written without that default.
-
-**Developer responsibility:** The developer reviewed the generated code and explanations, tested the API, and is responsible for the final submission. The AI's automated checks used Node.js scripts sending HTTP requests. They were not Postman tests.
+This creates and applies the database migration based on the Prisma schema.
