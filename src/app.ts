@@ -1,23 +1,30 @@
 import express, { type Express, type Request, type Response } from "express";
+
+import authRoutes from "./routes/auth.routes.js";
 import bookRoutes from "./routes/book.routes.js";
 import { errorHandler } from "./middleware/error-handler.js";
 
 const app: Express = express();
 
-// 1. Parse JSON request bodies into req.body (must run before the routes).
 app.use(express.json());
 
-// 2. Feature routes.
-app.use("/api/books", bookRoutes);
-
-// 3. Nothing above matched: unknown route, answer with the same error shape.
-app.use((req: Request, res: Response) => {
-  res.status(404).json({
-    error: { message: `Route ${req.method} ${req.originalUrl} not found` },
+app.get("/health", (_req, res) => {
+  res.status(200).json({
+    message: "Library Book Management API is running",
   });
 });
 
-// 4. Centralized error handler: must be registered last.
+app.use("/api/auth", authRoutes);
+app.use("/api/books", bookRoutes);
+
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    error: {
+      message: `Route ${req.method} ${req.originalUrl} not found`,
+    },
+  });
+});
+
 app.use(errorHandler);
 
 export default app;

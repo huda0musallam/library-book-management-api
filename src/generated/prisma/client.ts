@@ -46,3 +46,13 @@ export { Prisma }
  * 
  */
 export type Book = Prisma.BookModel
+/**
+ * Model User
+ * 
+ */
+export type User = Prisma.UserModel
+/**
+ * Model RefreshToken
+ * 
+ */
+export type RefreshToken = Prisma.RefreshTokenModel
