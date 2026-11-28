@@ -1,29 +1,32 @@
 # Library Book Management API
 
-A RESTful API for managing library books, built with **Node.js, Express 5, TypeScript, Prisma ORM, and PostgreSQL**.
+A RESTful API for managing library books, built with **Node.js, Express 5, TypeScript, Prisma ORM 7, and PostgreSQL**.
 
-This project provides CRUD operations for managing books, with request validation using Zod and persistent data storage using PostgreSQL.
+The application provides CRUD operations for managing books, request validation using Zod, centralized error handling, and persistent database storage with PostgreSQL.
 
 ## Features
 
 - Create new books.
 - Retrieve all books.
-- Retrieve a book by its ID.
+- Retrieve a single book by ID.
 - Update existing book information.
 - Delete books.
-- Validate request bodies using Zod.
-- Handle errors with centralized error-handling middleware.
-- Store data persistently in PostgreSQL using Prisma ORM.
+- Validate request data using Zod.
+- Handle errors through centralized middleware.
+- Store book records persistently in PostgreSQL.
+- Manage database queries and migrations using Prisma ORM.
 
 ## Technologies Used
 
-- **Node.js** – JavaScript runtime.
-- **Express 5** – Backend web framework.
-- **TypeScript** – Static typing.
-- **PostgreSQL** – Relational database.
-- **Prisma ORM 7** – Database access and migrations.
-- **Zod** – Request validation.
-- **Postman** – API testing.
+| Technology   | Purpose                        |
+| ------------ | ------------------------------ |
+| Node.js      | JavaScript runtime             |
+| Express 5    | Backend web framework          |
+| TypeScript   | Static typing                  |
+| PostgreSQL   | Relational database            |
+| Prisma ORM 7 | Database access and migrations |
+| Zod          | Request validation             |
+| Postman      | API testing                    |
 
 ## Project Structure
 
@@ -37,28 +40,20 @@ library-book-management-api/
 ├── src/
 │   ├── controllers/
 │   │   └── book.controller.ts
-│   │
 │   ├── generated/
 │   │   └── prisma/
-│   │
 │   ├── lib/
 │   │   └── prisma.ts
-│   │
 │   ├── middleware/
 │   │   └── error-handler.ts
-│   │
 │   ├── routes/
 │   │   └── book.routes.ts
-│   │
 │   ├── schemas/
 │   │   └── book.schema.ts
-│   │
 │   ├── services/
 │   │   └── book.service.ts
-│   │
 │   ├── types/
 │   │   └── book.ts
-│   │
 │   ├── app.ts
 │   └── server.ts
 │
@@ -74,19 +69,27 @@ library-book-management-api/
 
 ## Book Model
 
-Each book contains the following fields:
+The application uses a `Book` model with the following fields:
 
-| Field     | Type          | Description            |
-| --------- | ------------- | ---------------------- |
-| id        | String (UUID) | Unique book identifier |
-| title     | String        | Book title             |
-| author    | String        | Book author            |
-| genre     | String        | Book category          |
-| available | Boolean       | Availability status    |
+| Field     | Type          | Description              |
+| --------- | ------------- | ------------------------ |
+| id        | String (UUID) | Unique book identifier   |
+| title     | String        | Book title               |
+| author    | String        | Book author              |
+| genre     | String        | Book genre               |
+| available | Boolean       | Book availability status |
 
 The `available` field defaults to `true`.
 
 ## Installation
+
+### Prerequisites
+
+Make sure you have the following installed:
+
+- Node.js 18 or later
+- npm
+- PostgreSQL
 
 ### 1. Clone the repository
 
@@ -106,9 +109,9 @@ cd library-book-management-api
 npm install
 ```
 
-## Environment Variables
+## Environment Configuration
 
-Create a `.env` file in the project root directory.
+Create a `.env` file in the root directory.
 
 Add your PostgreSQL connection string:
 
@@ -119,11 +122,13 @@ PORT=3000
 
 Replace `USER` and `PASSWORD` with your PostgreSQL credentials.
 
-Make sure the `library_management_db` database exists before running migrations.
+Make sure the `library_management_db` database exists before proceeding.
 
-**Important:** Never commit your actual `.env` file or database credentials to GitHub.
+**Security:** Never commit your actual `.env` file or database credentials to GitHub. The `.env.example` file provides a template for configuration.
 
 ## Database Setup
+
+This project uses Prisma ORM 7 with PostgreSQL.
 
 ### 1. Generate Prisma Client
 
@@ -131,10 +136,188 @@ Make sure the `library_management_db` database exists before running migrations.
 npm run db:generate
 ```
 
-### 2. Run database migrations
+This generates the Prisma Client based on the Prisma schema.
+
+### 2. Apply database migrations
 
 ```bash
-npm run db:migrate -- --name init
+npm run db:migrate
 ```
 
-This creates and applies the database migration based on the Prisma schema.
+This applies the existing migrations and synchronizes the database schema.
+
+To create a new migration after changing the Prisma schema, use:
+
+```bash
+npm run db:migrate -- --name migration_name
+```
+
+Replace `migration_name` with a descriptive name for your migration.
+
+### 3. Open Prisma Studio (Optional)
+
+```bash
+npm run db:studio
+```
+
+Prisma Studio provides a visual interface for viewing and managing database records.
+
+## Running the Application
+
+### Development Mode
+
+```bash
+npm run dev
+```
+
+The server runs at:
+
+```text
+http://localhost:3000
+```
+
+### Type Checking
+
+```bash
+npm run typecheck
+```
+
+### Production Build
+
+```bash
+npm run build
+```
+
+### Start Production Server
+
+```bash
+npm start
+```
+
+## API Endpoints
+
+Base URL:
+
+```text
+http://localhost:3000/api/books
+```
+
+| HTTP Method | Endpoint         | Description             |
+| ----------- | ---------------- | ----------------------- |
+| GET         | `/api/books`     | Retrieve all books      |
+| GET         | `/api/books/:id` | Retrieve a book by ID   |
+| POST        | `/api/books`     | Create a new book       |
+| PATCH       | `/api/books/:id` | Update an existing book |
+| DELETE      | `/api/books/:id` | Delete a book           |
+
+## API Usage Examples
+
+### Create a Book
+
+**POST** `/api/books`
+
+Request Body:
+
+```json
+{
+  "title": "Atomic Habits",
+  "author": "James Clear",
+  "genre": "Self Development"
+}
+```
+
+Expected response: `201 Created`
+
+### Retrieve All Books
+
+**GET** `/api/books`
+
+Expected response: `200 OK`
+
+### Retrieve a Book by ID
+
+**GET** `/api/books/:id`
+
+Expected response: `200 OK`
+
+### Update a Book
+
+**PATCH** `/api/books/:id`
+
+Request Body:
+
+```json
+{
+  "available": false
+}
+```
+
+Expected response: `200 OK`
+
+### Delete a Book
+
+**DELETE** `/api/books/:id`
+
+Expected response: `200 OK`
+
+## Validation and Error Handling
+
+Zod is used to validate incoming request data.
+
+The application uses centralized error-handling middleware to handle validation errors, malformed JSON, missing books, and unexpected server errors.
+
+| Status Code | Description                         |
+| ----------- | ----------------------------------- |
+| 200         | Request completed successfully      |
+| 201         | Resource created successfully       |
+| 400         | Invalid request or validation error |
+| 404         | Resource or route not found         |
+| 500         | Internal server error               |
+
+## Testing
+
+API endpoints can be tested using Postman.
+
+Recommended test scenarios:
+
+- Retrieve all books.
+- Create a new book.
+- Retrieve a book by ID.
+- Update book information.
+- Delete a book.
+- Submit invalid request data.
+- Request a non-existing book.
+- Verify that data persists after restarting the server.
+
+## Database Persistence
+
+Book records are stored in PostgreSQL rather than an in-memory array.
+
+Prisma ORM handles database queries and migrations, allowing records to remain available after the application server restarts.
+
+## AI Usage Documentation
+
+AI tools were used as development assistance for understanding Prisma configuration, PostgreSQL integration, TypeScript troubleshooting, and reviewing implementation details.
+
+See [`docs/ai-usage.md`](docs/ai-usage.md) for additional information about AI assistance during development.
+
+## Future Improvements
+
+Possible future enhancements include:
+
+- Automated unit and integration tests.
+- Pagination and filtering.
+- Authentication and authorization.
+- API documentation using Swagger.
+
+## Author
+
+**Huda Saleh**
+
+GitHub: [huda0musallam](https://github.com/huda0musallam)
+
+## Project Information
+
+**Project:** Library Book Management API
+
+**Focus:** Backend Development – Prisma ORM and PostgreSQL Integration.
